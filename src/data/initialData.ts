@@ -1,0 +1,556 @@
+import {
+  DEFAULT_SETTINGS,
+  DEFAULT_WORKFLOW,
+  HAZARDS_BY_TYPE,
+  CONTROLS_BY_TYPE,
+  buildChecklist,
+} from "../lib/ptw/defaults";
+import type { Permit, Person, Settings } from "../lib/ptw/types";
+
+export interface InitialLotoRecord {
+  id: string;
+  permitId: string;
+  equipmentId: string;
+  lockType: string;
+  tagNumber: string;
+  appliedBy: string;
+  appliedAt: string;
+  removedBy: string | null;
+  removedAt: string | null;
+  status: "active" | "released";
+  panelOrValve: string;
+  energySources: string[];
+  isolationMethod: string;
+  zeroEnergyVerified: boolean;
+  releaseNote?: string;
+  hseReleaseBy?: string;
+}
+
+export interface InitialNotification {
+  id: string;
+  permitId: string | null;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+const now = Date.now();
+const hoursAgo = (h: number) => new Date(now - h * 3600_000).toISOString();
+const hoursFromNow = (h: number) => new Date(now + h * 3600_000).toISOString();
+
+export const INITIAL_LOTO_RECORDS: InitialLotoRecord[] = [
+  {
+    id: "loto-101",
+    permitId: "ptw-1002",
+    equipmentId: "تابلو قدرت اصلی خط اسلیتر (MDB-SL-04)",
+    lockType: "LOTO-E-104",
+    tagNumber: "TAG-1405-01",
+    appliedBy: "مهندس محمدی",
+    appliedAt: hoursAgo(3),
+    removedBy: null,
+    removedAt: null,
+    status: "active",
+    panelOrValve: "سلول ۴ - کلید هوایی ۶۳۰ آمپر",
+    energySources: ["الکتریکی"],
+    isolationMethod: "قطع کلید اصلی، کشیدن کشو و نصب قفل شخصی برق",
+    zeroEnergyVerified: true,
+  },
+  {
+    id: "loto-102",
+    permitId: "ptw-1003",
+    equipmentId: "پمپ و شیر تغذیه مخزن اسید شماره ۲ (P-ACID-02)",
+    lockType: "LOTO-M-209",
+    tagNumber: "TAG-1405-02",
+    appliedBy: "مهندس محمدی",
+    appliedAt: hoursAgo(5),
+    removedBy: null,
+    removedAt: null,
+    status: "active",
+    panelOrValve: "شیر فلکه ورودی خط اسید + کلید پمپ",
+    energySources: ["الکتریکی", "شیمیایی"],
+    isolationMethod: "بستن شیر، نصب زنجیر و قفل + نصب فلنج کور (Blind)",
+    zeroEnergyVerified: true,
+  },
+  {
+    id: "loto-103",
+    permitId: "ptw-1004",
+    equipmentId: "کلید اصلی تغذیه جرثقیل سقفی ۱۰ تن سالن تولید",
+    lockType: "LOTO-E-112",
+    tagNumber: "TAG-1405-03",
+    appliedBy: "مهندس محمدی",
+    appliedAt: hoursAgo(26),
+    removedBy: "مهندس محمدی",
+    removedAt: hoursAgo(20),
+    status: "released",
+    panelOrValve: "تابلو تغذیه شین جرثقیل سقفی - فیدر ۲",
+    energySources: ["الکتریکی", "مکانیکی"],
+    isolationMethod: "قطع کلید تغذیه باسکول و شین برق‌رسان",
+    zeroEnergyVerified: true,
+    releaseNote: "پایان تعمیرات ریل، خروج کامل نفرات و تحویل به بهره‌برداری",
+    hseReleaseBy: "مهندس احمدی",
+  },
+];
+
+export const INITIAL_WORK_PERMITS: Permit[] = [
+  {
+    id: "ptw-1001",
+    number: "PTW-1405-0001",
+    type: "hot",
+    status: "active",
+    unit: "خط گالوانیزه",
+    location: "بالای دیگ مذاب روی - هود مکنده غبار",
+    description: "جوشکاری و ترمیم درز ورق کانال مکنده بالای کوره گالوانیزه",
+    contractor: "تیم تعمیرات مکانیک مرکزی",
+    workers: "علی مرادی، حسین کریمی، رضا ناصری",
+    supervisorName: "استاد کریمی",
+    startAt: hoursAgo(2),
+    endAt: hoursFromNow(6),
+    hazards: buildChecklist(HAZARDS_BY_TYPE.hot).map((h, i) => ({
+      ...h,
+      value: i < 4 ? "yes" : "na",
+    })),
+    controls: buildChecklist(CONTROLS_BY_TYPE.hot).map((c) => ({
+      ...c,
+      value: "yes",
+    })),
+    ppe: ["کلاه ایمنی", "عینک ایمنی", "شیلد صورت", "دستکش نسوز", "پیش‌بند چرمی", "کفش ایمنی"],
+    gasReadings: [
+      {
+        id: "gas-1001",
+        lel: "0.0",
+        o2: "20.9",
+        h2s: "0",
+        co: "2",
+        measuredAt: hoursAgo(2),
+        by: "مهندس احمدی",
+      },
+    ],
+    specialConditions: "حضور دائمی نگهبان آتش با دو کپسول پودری ۶ کیلویی الزامی است.",
+    notes: "پتوی نسوز روی تجهیزات هیدرولیک مجاور پهن شود.",
+    hasLoto: false,
+    lotoLocks: [],
+    workflow: DEFAULT_WORKFLOW,
+    signatures: [
+      {
+        stepId: "requester",
+        decision: "approved",
+        name: "استاد کریمی",
+        position: "مجری / پیمانکار",
+        at: hoursAgo(3),
+      },
+      {
+        stepId: "area_owner",
+        decision: "approved",
+        name: "مهندس رضایی",
+        position: "سرپرست بهره‌برداری",
+        at: hoursAgo(2.8),
+      },
+      {
+        stepId: "hse",
+        decision: "approved",
+        name: "مهندس احمدی",
+        position: "کارشناس ایمنی و بهداشت حرفه‌ای",
+        at: hoursAgo(2.5),
+      },
+      {
+        stepId: "fire_watch",
+        decision: "approved",
+        name: "آقای مرادی",
+        position: "نگهبان آتش",
+        at: hoursAgo(2.3),
+      },
+      {
+        stepId: "manager",
+        decision: "approved",
+        name: "مهندس حسینی",
+        position: "مدیر کارخانه / مدیر فنی",
+        at: hoursAgo(2.1),
+      },
+    ],
+    currentStepIndex: 5,
+    extensions: [],
+    events: [
+      {
+        id: "ev-1001-1",
+        at: hoursAgo(3),
+        kind: "created",
+        actor: "استاد کریمی",
+        description: "مجوز PTW-1405-0001 ایجاد و ارسال شد",
+      },
+      {
+        id: "ev-1001-2",
+        at: hoursAgo(2.1),
+        kind: "issued",
+        actor: "مهندس حسینی",
+        description: "تمام تاییدها انجام شد و مجوز کار گرم صادر گردید",
+      },
+    ],
+    createdBy: "استاد کریمی",
+    createdAt: hoursAgo(3),
+    updatedAt: hoursAgo(2.1),
+  },
+  {
+    id: "ptw-1002",
+    number: "PTW-1405-0002",
+    type: "electrical",
+    status: "pending",
+    unit: "خط برش طولی (اسلیتر)",
+    location: "اتاق برق پست ۲ - تابلو MDB-SL-04",
+    description: "تعویض کنتاکتور اصلی موتور جمع‌کن (Recoiler) و تست رله حرارتی",
+    contractor: "واحد برق و اتوماسیون صنعتی",
+    workers: "سعید کاظمی، امیرحسین بهرامی",
+    supervisorName: "مهندس محمدی",
+    startAt: hoursAgo(1),
+    endAt: hoursFromNow(7),
+    hazards: buildChecklist(HAZARDS_BY_TYPE.electrical).map((h) => ({ ...h, value: "yes" })),
+    controls: buildChecklist(CONTROLS_BY_TYPE.electrical).map((c) => ({ ...c, value: "yes" })),
+    ppe: ["کلاه ایمنی", "دستکش عایق برق", "عینک ایمنی", "کفش ایمنی"],
+    gasReadings: [],
+    specialConditions: "اجرای کامل LOTO و تست بی‌برقی با فازمتر کالیبره پیش از لمس شینه‌ها.",
+    notes: "ارت موقت پیش از باز کردن سرکابل‌ها وصل گردد.",
+    hasLoto: true,
+    lotoLocks: [
+      {
+        id: "loto-101",
+        equipment: "تابلو قدرت اصلی خط اسلیتر (MDB-SL-04)",
+        panelOrValve: "سلول ۴ - کلید هوایی ۶۳۰ آمپر",
+        energySources: ["الکتریکی"],
+        isolationMethod: "قطع کلید اصلی، کشیدن کشو و نصب قفل شخصی برق",
+        lockNumber: "LOTO-E-104",
+        tagNumber: "TAG-1405-01",
+        appliedBy: "مهندس محمدی",
+        appliedAt: hoursAgo(3),
+        zeroEnergyVerified: true,
+        released: false,
+      },
+    ],
+    workflow: DEFAULT_WORKFLOW,
+    signatures: [
+      {
+        stepId: "requester",
+        decision: "approved",
+        name: "استاد کریمی",
+        position: "مجری / پیمانکار",
+        at: hoursAgo(1.5),
+      },
+      {
+        stepId: "area_owner",
+        decision: "approved",
+        name: "مهندس رضایی",
+        position: "سرپرست بهره‌برداری",
+        at: hoursAgo(1.2),
+      },
+    ],
+    currentStepIndex: 2,
+    extensions: [],
+    events: [
+      {
+        id: "ev-1002-1",
+        at: hoursAgo(1.5),
+        kind: "created",
+        actor: "استاد کریمی",
+        description: "مجوز PTW-1405-0002 برای کار برقی ثبت شد",
+      },
+      {
+        id: "ev-1002-2",
+        at: hoursAgo(1.2),
+        kind: "approved",
+        actor: "مهندس رضایی",
+        description: "مرحله سرپرست بهره‌برداری تایید شد",
+      },
+    ],
+    createdBy: "استاد کریمی",
+    createdAt: hoursAgo(1.5),
+    updatedAt: hoursAgo(1.2),
+  },
+  {
+    id: "ptw-1003",
+    number: "PTW-1405-0003",
+    type: "confined",
+    status: "pending",
+    unit: "واحد اسیدشویی",
+    location: "مخزن ذخیره اسید رقیق شماره ۲",
+    description: "ورود به فضای بسته جهت لایروبی رسوبات کف مخزن و بازرسی جوش داخلی",
+    contractor: "پیمانکار خدمات فنی پارس",
+    workers: "مجید حیدری، بهزاد شریفی",
+    supervisorName: "استاد کریمی",
+    startAt: hoursFromNow(1),
+    endAt: hoursFromNow(7),
+    hazards: buildChecklist(HAZARDS_BY_TYPE.confined).map((h) => ({ ...h, value: "yes" })),
+    controls: buildChecklist(CONTROLS_BY_TYPE.confined).map((c) => ({ ...c, value: "yes" })),
+    ppe: ["کلاه ایمنی", "هارنس کامل بدن", "ماسک تنفسی هواساز", "کفش ایمنی", "عینک ایمنی"],
+    gasReadings: [
+      {
+        id: "gas-1003",
+        lel: "0.0",
+        o2: "20.8",
+        h2s: "0",
+        co: "0",
+        measuredAt: hoursAgo(0.5),
+        by: "مهندس احمدی",
+      },
+    ],
+    specialConditions: "استقرار دیده‌بان ثابت در دهانه منهول و برقراری تهویه اجباری پیوسته.",
+    notes: "کلیه خطوط متصل با فلنج کور مسدود و قفل‌گذاری شده‌اند.",
+    hasLoto: true,
+    lotoLocks: [
+      {
+        id: "loto-102",
+        equipment: "پمپ و شیر تغذیه مخزن اسید شماره ۲ (P-ACID-02)",
+        panelOrValve: "شیر فلکه ورودی خط اسید + کلید پمپ",
+        energySources: ["الکتریکی", "شیمیایی"],
+        isolationMethod: "بستن شیر، نصب زنجیر و قفل + نصب فلنج کور (Blind)",
+        lockNumber: "LOTO-M-209",
+        tagNumber: "TAG-1405-02",
+        appliedBy: "مهندس محمدی",
+        appliedAt: hoursAgo(5),
+        zeroEnergyVerified: true,
+        released: false,
+      },
+    ],
+    workflow: DEFAULT_WORKFLOW,
+    signatures: [
+      {
+        stepId: "requester",
+        decision: "approved",
+        name: "استاد کریمی",
+        position: "مجری / پیمانکار",
+        at: hoursAgo(4),
+      },
+    ],
+    currentStepIndex: 1,
+    extensions: [],
+    events: [
+      {
+        id: "ev-1003-1",
+        at: hoursAgo(4),
+        kind: "created",
+        actor: "استاد کریمی",
+        description: "مجوز ورود به فضای بسته ثبت گردید",
+      },
+    ],
+    createdBy: "استاد کریمی",
+    createdAt: hoursAgo(4),
+    updatedAt: hoursAgo(4),
+  },
+  {
+    id: "ptw-1004",
+    number: "PTW-1405-0004",
+    type: "height",
+    status: "suspended",
+    unit: "خط رنگ",
+    location: "سالن خط رنگ - ارتفاع ۹ متری دهانه ۵",
+    description: "تعویض پروژکتورهای LED سقفی و آچارکشی اتصالات ریل جرثقیل سقفی",
+    contractor: "واحد تاسیسات و ابنیه",
+    workers: "جواد طاهری، محسن عباسی",
+    supervisorName: "مهندس رضایی",
+    startAt: hoursAgo(25),
+    endAt: hoursFromNow(5),
+    hazards: buildChecklist(HAZARDS_BY_TYPE.height).map((h) => ({ ...h, value: "yes" })),
+    controls: buildChecklist(CONTROLS_BY_TYPE.height).map((c) => ({ ...c, value: "yes" })),
+    ppe: ["کلاه ایمنی", "هارنس کامل بدن", "کفش ایمنی", "دستکش ضدبرش"],
+    gasReadings: [],
+    specialConditions: "مسدودسازی مسیر تردد زیر محدوده کار با نوار خطر و مخروط ایمنی.",
+    notes: "استفاده از بالابر آکاردئونی تاییدشده.",
+    hasLoto: true,
+    lotoLocks: [
+      {
+        id: "loto-103",
+        equipment: "کلید اصلی تغذیه جرثقیل سقفی ۱۰ تن سالن تولید",
+        panelOrValve: "تابلو تغذیه شین جرثقیل سقفی - فیدر ۲",
+        energySources: ["الکتریکی", "مکانیکی"],
+        isolationMethod: "قطع کلید تغذیه باسکول و شین برق‌رسان",
+        lockNumber: "LOTO-E-112",
+        tagNumber: "TAG-1405-03",
+        appliedBy: "مهندس محمدی",
+        appliedAt: hoursAgo(26),
+        zeroEnergyVerified: true,
+        released: true,
+        releasedBy: "مهندس محمدی",
+        releasedAt: hoursAgo(20),
+        releaseNote: "پایان تعمیرات ریل، خروج کامل نفرات و تحویل به بهره‌برداری",
+        hseReleaseBy: "مهندس احمدی",
+      },
+    ],
+    workflow: DEFAULT_WORKFLOW,
+    signatures: [
+      {
+        stepId: "requester",
+        decision: "approved",
+        name: "استاد کریمی",
+        position: "مجری / پیمانکار",
+        at: hoursAgo(26),
+      },
+      {
+        stepId: "area_owner",
+        decision: "approved",
+        name: "مهندس رضایی",
+        position: "سرپرست بهره‌برداری",
+        at: hoursAgo(25.8),
+      },
+      {
+        stepId: "electrical",
+        decision: "approved",
+        name: "مهندس محمدی",
+        position: "سرپرست برق / تعمیرات",
+        at: hoursAgo(25.5),
+      },
+      {
+        stepId: "hse",
+        decision: "approved",
+        name: "مهندس احمدی",
+        position: "کارشناس ایمنی و بهداشت حرفه‌ای",
+        at: hoursAgo(25.2),
+      },
+      {
+        stepId: "manager",
+        decision: "approved",
+        name: "مهندس حسینی",
+        position: "مدیر کارخانه / مدیر فنی",
+        at: hoursAgo(25.1),
+      },
+    ],
+    currentStepIndex: 5,
+    extensions: [],
+    suspension: {
+      reason: "شروع تولید اضطراری در خط مجاور و نیاز به تردد لیفتراک",
+      by: "مهندس احمدی",
+      at: hoursAgo(18),
+    },
+    events: [
+      {
+        id: "ev-1004-1",
+        at: hoursAgo(25.1),
+        kind: "issued",
+        actor: "مهندس حسینی",
+        description: "مجوز کار در ارتفاع صادر گردید",
+      },
+      {
+        id: "ev-1004-2",
+        at: hoursAgo(18),
+        kind: "suspended",
+        actor: "مهندس احمدی",
+        description: "مجوز به دلیل تردد لیفتراک در سالن موقتاً معلق شد",
+      },
+    ],
+    createdBy: "استاد کریمی",
+    createdAt: hoursAgo(26),
+    updatedAt: hoursAgo(18),
+  },
+  {
+    id: "ptw-1005",
+    number: "PTW-1405-0005",
+    type: "cold",
+    status: "closed",
+    unit: "تاسیسات و یوتیلیتی",
+    location: "پمپ‌خانه آب خنک‌کن برج ۲",
+    description: "باز کردن گارد کوپلینگ و هم‌محورسازی (Alignment) پمپ سیرکولاسیون B",
+    contractor: "واحد تعمیرات مکانیک",
+    workers: "مهدی قاسمی، فرهاد رنجبر",
+    supervisorName: "استاد کریمی",
+    startAt: hoursAgo(48),
+    endAt: hoursAgo(36),
+    hazards: buildChecklist(HAZARDS_BY_TYPE.cold).map((h) => ({ ...h, value: "yes" })),
+    controls: buildChecklist(CONTROLS_BY_TYPE.cold).map((c) => ({ ...c, value: "yes" })),
+    ppe: ["کلاه ایمنی", "عینک ایمنی", "کفش ایمنی", "دستکش ضدبرش"],
+    gasReadings: [],
+    specialConditions: "بستن مجدد گارد حفاظتی کوپلینگ پیش از تحویل بهره‌برداری الزامی است.",
+    notes: "تست ارتعاش‌پس از راه‌اندازی انجام شد.",
+    hasLoto: false,
+    lotoLocks: [],
+    workflow: DEFAULT_WORKFLOW,
+    signatures: [
+      {
+        stepId: "requester",
+        decision: "approved",
+        name: "استاد کریمی",
+        position: "مجری / پیمانکار",
+        at: hoursAgo(49),
+      },
+      {
+        stepId: "area_owner",
+        decision: "approved",
+        name: "مهندس رضایی",
+        position: "سرپرست بهره‌برداری",
+        at: hoursAgo(48.7),
+      },
+      {
+        stepId: "hse",
+        decision: "approved",
+        name: "مهندس احمدی",
+        position: "کارشناس ایمنی و بهداشت حرفه‌ای",
+        at: hoursAgo(48.4),
+      },
+      {
+        stepId: "manager",
+        decision: "approved",
+        name: "مهندس حسینی",
+        position: "مدیر کارخانه / مدیر فنی",
+        at: hoursAgo(48.1),
+      },
+    ],
+    currentStepIndex: 4,
+    extensions: [],
+    closure: {
+      by: "مهندس احمدی",
+      at: hoursAgo(37),
+      siteHandedOver: true,
+      areaClean: true,
+      note: "گارد محافظ نصب شد و پمپ با وضعیت نرمال تحویل گردید.",
+    },
+    events: [
+      {
+        id: "ev-1005-1",
+        at: hoursAgo(48.1),
+        kind: "issued",
+        actor: "مهندس حسینی",
+        description: "مجوز کار سرد صادر شد",
+      },
+      {
+        id: "ev-1005-2",
+        at: hoursAgo(37),
+        kind: "closed",
+        actor: "مهندس احمدی",
+        description: "کار به پایان رسید، مجوز بسته و بایگانی شد",
+      },
+    ],
+    createdBy: "استاد کریمی",
+    createdAt: hoursAgo(49),
+    updatedAt: hoursAgo(37),
+  },
+];
+
+export const INITIAL_PERSONNEL: Person[] = DEFAULT_SETTINGS.people.map((person) => ({ ...person }));
+
+export const INITIAL_SETTINGS: Settings = {
+  ...DEFAULT_SETTINGS,
+  people: INITIAL_PERSONNEL,
+};
+
+export const INITIAL_NOTIFICATIONS: InitialNotification[] = [
+  {
+    id: "notif-101",
+    permitId: "ptw-1002",
+    title: "نوبت تایید ایزولاسیون LOTO",
+    message: "مجوز PTW-1405-0002 (کار برقی خط اسلیتر) در انتظار تایید سرپرست برق است.",
+    isRead: false,
+    createdAt: hoursAgo(1.2),
+  },
+  {
+    id: "notif-102",
+    permitId: "ptw-1003",
+    title: "مجوز جدید ورود به فضای بسته",
+    message: "مجوز PTW-1405-0003 برای مخزن اسیدشویی شماره ۲ ثبت و در انتظار تایید است.",
+    isRead: false,
+    createdAt: hoursAgo(4),
+  },
+  {
+    id: "notif-103",
+    permitId: "ptw-1001",
+    title: "مجوز کار گرم فعال در خط گالوانیزه",
+    message: "مجوز PTW-1405-0001 صادر شده و هم‌اکنون در حال اجرا است.",
+    isRead: true,
+    createdAt: hoursAgo(2.1),
+  },
+];
